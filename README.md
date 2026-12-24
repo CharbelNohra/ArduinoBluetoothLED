@@ -1,26 +1,23 @@
 # Arduino Bluetooth LED
 
-Turns an LED on an Arduino Uno on and off over Bluetooth, using an HC-06 module and a Windows PC.
+Turns an LED on an Arduino Uno on and off over Bluetooth, using an HC-06 module and an Android app. It can also be controlled from a Windows PC with PuTTY.
 
-**Status:** tested on 2026-12-21. From PuTTY over Bluetooth, `1` turned the LED on and `0` turned it off, and the replies `LED_ON` and `LED_OFF` appeared in PuTTY. The `S` status command was tested the same day.
+**Status:** working.
+
+- **Android app:** tested on 2026-12-24 with a Samsung SM-A346E on Android 17, including lost connections, Bluetooth off and a refused permission.
+- **PuTTY on Windows:** tested on 2026-12-21 with `1`, `0` and `S`.
 
 **LED pin:** the tested version uses D13. The original plan was an external LED on D8.
 
 The external LED on D13 was confirmed switching on 2026-12-21. D13 also drives the LED built into the Uno, so both switch together.
 
 ```
-PuTTY on Windows --Bluetooth--> HC-06 --serial--> Arduino Uno --D13--> LED
+Android app or PuTTY --Bluetooth--> HC-06 --serial--> Arduino Uno --D13--> LED
 ```
 
 ## Open in VS Code
 
-Open this folder, `ArduinoBluetoothLED`, not one of the folders inside it. Create the Flutter project here with the name `flutter_app`:
-
-```
-flutter create --platforms=android flutter_app
-```
-
-Run that in the VS Code terminal. It makes a new `flutter_app/` folder beside `arduino/` and `docs/`. Run later Flutter commands from inside `flutter_app/`. The approved plan is in [docs/flutter_app_plan.md](docs/flutter_app_plan.md).
+Open this folder, `ArduinoBluetoothLED`, not one of the folders inside it.
 
 ```
 ArduinoBluetoothLED/          open this in VS Code
@@ -29,7 +26,7 @@ ArduinoBluetoothLED/          open this in VS Code
 │   └── ArduinoBluetooth/
 │       └── ArduinoBluetooth.ino
 ├── docs/
-└── flutter_app/              created by the command above
+└── flutter_app/              the Android app
 ```
 
 Keep the `ArduinoBluetooth` folder and `.ino` file names the same, because the Arduino IDE requires them to match.
@@ -47,19 +44,38 @@ Keep the `ArduinoBluetooth` folder and `.ino` file names the same, because the A
 
 A reply means the Arduino ran the command. It cannot detect whether the LED physically lit.
 
-## Run it
+## Set up the Arduino
 
 1. Wire the circuit as shown in [docs/wiring.md](docs/wiring.md).
 2. Open `arduino/ArduinoBluetooth/ArduinoBluetooth.ino` in the Arduino IDE. Choose Arduino Uno and its USB port (COM10 when this was built), then upload.
-3. In Windows Bluetooth settings, pair with HC-06. The PIN is usually 1234 or 0000.
-4. In More Bluetooth settings, open the COM Ports tab and note the **Outgoing** port named `HC-06 'Dev B'`.
-5. In PuTTY, choose Serial, enter that port, set the speed to 9600, and open it. The HC-06 LED changes from blinking to solid.
-6. Type `1`, then `0`. PuTTY shows `LED_ON`, then `LED_OFF`. It normally does not show the keys you type.
-7. Type capital `S` at any time to see the current state.
+
+## Run the Android app
+
+You need Flutter 3.44 or newer and a real Android phone, because the emulator cannot reach the HC-06.
+
+1. In the phone's Bluetooth settings, pair with HC-06. The PIN is 1234.
+2. Close PuTTY. The HC-06 accepts one connection at a time.
+3. Connect the phone by USB with USB debugging on.
+4. In VS Code, open `flutter_app/lib/main.dart`, select the phone as the device and press F5. Or run `flutter run` from inside `flutter_app/`.
+5. Allow the Nearby devices permission, tap HC-06, then use On and Off.
+
+Run the automated tests from inside `flutter_app/`. They need no phone or Arduino:
+
+```
+flutter test
+```
+
+## Use PuTTY instead
+
+1. In Windows Bluetooth settings, pair with HC-06. The PIN is 1234.
+2. In More Bluetooth settings, open the COM Ports tab and note the **Outgoing** port named `HC-06 'Dev B'`.
+3. In PuTTY, choose Serial, enter that port, set the speed to 9600, and open it. The HC-06 LED changes from blinking to solid.
+4. Type `1`, then `0`. PuTTY shows `LED_ON`, then `LED_OFF`. It normally does not show the keys you type.
+5. Type capital `S` at any time to see the current state.
 
 If something fails, see [docs/troubleshooting.md](docs/troubleshooting.md).
 
-## How the code works
+## How the Arduino code works
 
 - **`SoftwareSerial bluetooth(10, 11)`** creates a second serial port. The order is receive pin, then transmit pin, from the Arduino's side.
 - **`setup()`** runs once. It makes D13 an output, turns the LED off so it starts in a known state, and opens both serial links at 9600 baud: USB for debug messages and Bluetooth for commands and replies.
@@ -68,13 +84,27 @@ If something fails, see [docs/troubleshooting.md](docs/troubleshooting.md).
 
 Commands are characters, not numbers: `'1'` is the character code 49. That is why the code compares with `'1'` and not `1`.
 
+## How the app is built
+
+The app uses MVVM (Model, View, ViewModel) and keeps three layers apart:
+
+| Layer | Files in `flutter_app/lib/` | Job |
+|---|---|---|
+| Connection | `core/connection/` | Moves bytes. Knows nothing about LEDs |
+| Device logic | `features/led/led_device.dart` and the two `_view_model.dart` files | Commands, replies, the 2-second timeout, and the state the screens show |
+| Screens | `features/led/*_screen.dart` | Show the state and pass on taps |
+
+Only `bluetooth_device_link.dart` uses the Bluetooth package. The rest of the app uses the `DeviceLink` interface, so a Wi-Fi version could replace it. The tests use a fake one.
+
 ## Files
 
 | Path | Contents |
 |---|---|
 | `arduino/ArduinoBluetooth/ArduinoBluetooth.ino` | The sketch |
+| `flutter_app/lib/` | The app |
+| `flutter_app/test/` | Its automated tests |
 | [docs/project_instructions.md](docs/project_instructions.md) | The project instructions, and what has changed since |
-| [docs/flutter_app_plan.md](docs/flutter_app_plan.md) | The approved plan for the phone app |
+| [docs/flutter_app_plan.md](docs/flutter_app_plan.md) | The plan for the phone app, and its test results |
 | [docs/wiring.md](docs/wiring.md) | Connections and the reasons for them |
 | [docs/hardware.md](docs/hardware.md) | Parts and HC-06 details |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Problems and checks |

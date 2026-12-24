@@ -1,6 +1,8 @@
 # Flutter Android LED app plan
 
-Approved by Charbel on 21 December 2026. App code starts when Charbel says so. This is a copy of the [plan document](https://claude.ai/artifact/7Qp1i4hJoRdiKmPpXmXBxJ).
+**Status:** version 1 was built and tested on 24 December 2026. See [Results](#results).
+
+Approved by Charbel on 21 December 2026 and started on 24 December 2026. This began as a copy of the [plan document](https://claude.ai/artifact/7Qp1i4hJoRdiKmPpXmXBxJ).
 
 ## Scope
 
@@ -10,7 +12,7 @@ Not included: Bluetooth scanning inside the app, automatic reconnect, more LEDs,
 
 ## Screens
 
-1. **Choose device.** Lists the devices already paired with the phone. Tapping HC-06 connects. If the list is empty, a button opens Android's Bluetooth settings, where pairing happens once with PIN 1234 or 0000.
+1. **Choose device.** Lists the devices already paired with the phone. Tapping HC-06 connects. If the list is empty, a button opens Android's Bluetooth settings, where pairing happens once with PIN 1234.
 2. **LED control.** Shows the connection status, the LED state, On and Off buttons, Refresh and Disconnect.
 
 | Situation | What the app does |
@@ -36,7 +38,7 @@ Use [flutter_classic_bluetooth](https://pub.dev/packages/flutter_classic_bluetoo
 
 The chosen package needs Flutter 3.44 or newer. On 21 December 2026 the stable version was 3.50.3, which [supports Android 7 (API 24) and newer](https://docs.flutter.dev/reference/supported-platforms).
 
-**Main risk:** the package is young and has had many quick releases, including a fix to Android reading in 1.7.7. Pinning the version avoids surprise changes, and keeping it behind one class makes it replaceable. It has not been tried with this HC-06 yet, so that is the first thing to test.
+**Main risk:** the package is young and has had many quick releases, including a fix to Android reading in 1.7.7. Pinning the version avoids surprise changes, and keeping it behind one class makes it replaceable. It works with this HC-06, tested on 24 December 2026.
 
 ## Android permissions
 
@@ -47,7 +49,7 @@ The user sees one Nearby devices request on Android 12 or newer, and none on And
 | Android 12 or newer | `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` | Nearby devices prompt |
 | Android 7 to 11 | None while running | Nothing |
 
-[Android's rules](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions) require only `BLUETOOTH_CONNECT` to talk to a paired device. The plan also requests `BLUETOOTH_SCAN` because the package cancels any running scan before it connects. From reading its source, connecting without that permission is likely to fail. Step 2 below checks this on the phone.
+[Android's rules](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions) require only `BLUETOOTH_CONNECT` to talk to a paired device. The plan also requests `BLUETOOTH_SCAN` because the package cancels any running scan before it connects. From reading its source, connecting without that permission is likely to fail. The app therefore requests both.
 
 On Android 7 to 11, asking the package for scan permission would trigger a location prompt. The app will therefore skip that request on those versions.
 
@@ -63,17 +65,27 @@ ArduinoBluetoothLED/
 ├── docs/
 └── flutter_app/
     ├── lib/
-    │   ├── main.dart
-    │   ├── bluetooth/device_link.dart    connect, send, receive lines
-    │   ├── led/led_controller.dart       commands, replies, timeout, state
-    │   └── screens/                      choose device, LED control
-    └── test/led_controller_test.dart
+    │   ├── main.dart                         chooses the connection type
+    │   ├── core/connection/
+    │   │   ├── device_link.dart              interface: list, connect, send, receive
+    │   │   └── bluetooth_device_link.dart    the only file using the package
+    │   └── features/led/
+    │       ├── led_device.dart               commands, replies, timeout
+    │       ├── led_view_model.dart           state for the LED screen
+    │       ├── led_screen.dart
+    │       ├── device_list_view_model.dart   state for the device list
+    │       ├── device_list_screen.dart
+    │       └── link_failure_message.dart     problem messages for both screens
+    └── test/                                 tests and the fake connection
 ```
 
-- **`device_link.dart`** wraps the package. A Wi-Fi version could later replace it without touching the screens.
-- **`led_controller.dart`** holds the protocol. It uses Flutter's built-in `ChangeNotifier`, so no state management package is needed.
+- **MVVM by feature:** Charbel chose this on 24 December 2026, because more LEDs, rooms and sensors may follow. It replaced the single `led_controller.dart` in the first plan.
+- **`device_link.dart`** is what the rest of the app uses. A Wi-Fi version could later replace the Bluetooth one without touching the screens.
+- **`led_device.dart`** holds the protocol. The view models use Flutter's built-in `ChangeNotifier`, so no state management package is needed.
+- **`MainActivity.kt`** opens Android's Bluetooth settings, because the package cannot.
 - **Sending:** one character at a time, with no line ending. One command waits for its reply before the next is sent.
 - **Receiving:** Bluetooth can deliver `LED_ON` in pieces, such as `LED` then `_ON`. The app joins bytes until the line ends, then accepts only `LED_ON` or `LED_OFF` and ignores anything else.
+- **Late replies:** replies do not say which command they answer. One that arrives after its timeout never completes a later command that expects the other state, but it still updates the display.
 
 The 9600 baud setting does not appear in the app. It applies only to the wire between the HC-06 and the Uno.
 
@@ -86,7 +98,7 @@ Each step ends with a check by Charbel before the next one starts. A real Androi
 2. **Prove the connection.** Pair the HC-06 in Android settings. Build a bare test screen that connects, sends `S` and prints the reply.
    - Pass: `LED_ON` or `LED_OFF` appears, matching the LED.
    - If it fails because of the package, switch to the fallback here, before any real screens exist.
-3. **Control logic.** Write `led_controller.dart` with automated tests that use a fake connection.
+3. **Control logic.** Write `led_device.dart` and `led_view_model.dart` with automated tests that use a fake connection.
    - Pass: tests cover split replies, unknown text, no reply and a lost connection.
 4. **Screens.** Build both screens and connect them to the logic.
    - Pass: On and Off switch the LED, and the display matches it.
@@ -100,7 +112,19 @@ Each step ends with a check by Charbel before the next one starts. A real Androi
 
 Close PuTTY before testing with the phone. The HC-06 handles one connection at a time, so the phone cannot connect while the PC holds it.
 
-## Open questions
+## Results
 
-- [ ] Which Android version does the phone run? It decides which permission path gets tested.
-- [ ] Is Flutter installed on the PC, and which version? `flutter --version` shows it. It must be 3.44 or newer.
+Tested on 24 December 2026 with a Samsung SM-A346E on Android 17 and Flutter 3.50.3.
+
+| Step | Result |
+|---|---|
+| 1. Set up | Passed |
+| 2. Prove the connection | Passed. No need for the fallback package |
+| 3. Control logic | Passed |
+| 4. Screens | Passed, after uploading the project's sketch to the Uno again |
+| 5. Failure checks | All five passed |
+| 6. Document | Done |
+
+The project has 32 automated tests.
+
+**Not tested:** Android 7 to 11, which uses a different permission path.

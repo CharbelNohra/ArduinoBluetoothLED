@@ -23,8 +23,8 @@ Read from the markings on this board:
 
 The HC-06 uses Bluetooth Classic and appears to Windows as a serial (COM) port. The sketch talks to it at 9600 baud, its usual factory setting, and that worked.
 
+The pairing PIN is **1234**. On the PC used to build this, the outgoing Bluetooth port is COM11.
+
 ## Not recorded yet
 
 - [ ] Left-to-right order of the four HC-06 pins: ____
-- [ ] Pairing PIN that worked (1234 or 0000): ____
-- [ ] Bluetooth COM port used in PuTTY: ____

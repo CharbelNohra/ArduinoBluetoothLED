@@ -20,7 +20,7 @@ Where the two differ, this table is the current state.
 | `LED_ON` and `LED_OFF` replies come later | Added and tested on 21 December 2026 |
 | `S` status command not implemented yet | Added and tested on 21 December 2026 |
 | HC-06 power and signal voltage to be verified | Board is marked 3.6V-6V power, 3.3V signal level |
-| Do not introduce Flutter yet | The [Flutter plan](flutter_app_plan.md) was approved on 21 December 2026, to start when Charbel says so |
+| Do not introduce Flutter yet | The [Flutter plan](flutter_app_plan.md) was approved on 21 December 2026, and Charbel gave the go-ahead on 24 December 2026. The app is built and tested |
 
 Commands `2` and `3`, Supabase, Wi-Fi and web dashboards are still future work.
 
