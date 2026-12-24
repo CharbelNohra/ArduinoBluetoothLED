@@ -1,23 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'connection_test_screen.dart';
 import 'core/connection/bluetooth_device_link.dart';
+import 'core/connection/device_link.dart';
+import 'features/led/device_list_screen.dart';
 
 void main() {
-  runApp(MainApp());
+  // The one place that chooses how the app reaches devices.
+  runApp(ArduinoLedApp(link: BluetoothDeviceLink()));
 }
 
-class MainApp extends StatelessWidget {
-  MainApp({super.key});
+class ArduinoLedApp extends StatelessWidget {
+  const ArduinoLedApp({super.key, required this.link});
 
-  final _link = BluetoothDeviceLink();
+  final DeviceLink link;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: 'Arduino LED',
-      home: ConnectionTestScreen(link: _link),
+      theme: ThemeData(colorSchemeSeed: Colors.teal),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.teal,
+        brightness: Brightness.dark,
+      ),
+      home: DeviceListScreen(link: link),
     );
   }
 }

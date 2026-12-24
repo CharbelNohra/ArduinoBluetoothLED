@@ -9,6 +9,9 @@ import 'device_link.dart';
 class BluetoothDeviceLink implements DeviceLink {
   final _bluetooth = FlutterClassicBluetooth();
 
+  /// Handled in MainActivity.kt.
+  static const _settingsChannel = MethodChannel('arduino_led/settings');
+
   static const _connectTimeout = Duration(seconds: 15);
 
   @override
@@ -31,6 +34,16 @@ class BluetoothDeviceLink implements DeviceLink {
         );
         return _BluetoothConnection(connection);
       });
+
+  @override
+  Future<void> openSettings(LinkSettings page) async {
+    switch (page) {
+      case LinkSettings.devices:
+        await _settingsChannel.invokeMethod<void>('openBluetoothSettings');
+      case LinkSettings.app:
+        await _bluetooth.openAppSettings();
+    }
+  }
 
   Future<void> _ensureReady() async {
     // The package cancels any running scan before it connects, and Android 12

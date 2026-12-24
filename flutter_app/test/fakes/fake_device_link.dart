@@ -15,8 +15,25 @@ class FakeDeviceLink implements DeviceLink {
 
   final connections = <FakeConnection>[];
 
+  List<LinkDevice> devices = [testDevice];
+
+  /// Thrown by the next list calls when set.
+  LinkFailure? listFailure;
+
+  int listCalls = 0;
+  final openedSettings = <LinkSettings>[];
+
   @override
-  Future<List<LinkDevice>> availableDevices() async => [testDevice];
+  Future<List<LinkDevice>> availableDevices() async {
+    listCalls++;
+    final failure = listFailure;
+    if (failure != null) throw LinkException(failure);
+    return devices;
+  }
+
+  @override
+  Future<void> openSettings(LinkSettings page) async =>
+      openedSettings.add(page);
 
   @override
   Future<DeviceConnection> connect(LinkDevice device) async {

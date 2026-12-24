@@ -20,6 +20,17 @@ abstract interface class DeviceLink {
 
   /// Throws a [LinkException] if the connection cannot be opened.
   Future<DeviceConnection> connect(LinkDevice device);
+
+  /// Opens a page of the phone's settings, leaving the app.
+  Future<void> openSettings(LinkSettings page);
+}
+
+enum LinkSettings {
+  /// Where devices are added and the radio is switched on.
+  devices,
+
+  /// This app's own page, where a blocked permission can be allowed.
+  app,
 }
 
 /// One open connection.
@@ -52,7 +63,14 @@ enum LinkFailure {
   /// The connection was lost while in use.
   connectionLost,
 
-  unknown,
+  unknown;
+
+  /// The settings page where the user can fix this, if there is one.
+  LinkSettings? get settings => switch (this) {
+    permissionBlocked => LinkSettings.app,
+    radioOff => LinkSettings.devices,
+    _ => null,
+  };
 }
 
 class LinkException implements Exception {

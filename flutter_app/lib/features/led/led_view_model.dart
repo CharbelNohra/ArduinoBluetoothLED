@@ -84,6 +84,8 @@ class LedViewModel extends ChangeNotifier {
     await device.close();
   }
 
+  Future<void> openSettings(LinkSettings page) => _link.openSettings(page);
+
   Future<void> _send(Future<void> Function(LedDevice) command) async {
     final device = _device;
     if (device == null || _isWaiting) return;
